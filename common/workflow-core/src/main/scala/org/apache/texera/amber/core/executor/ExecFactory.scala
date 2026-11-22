@@ -86,7 +86,8 @@ object ExecFactory {
       idx: Int,
       workerCount: Int
   ): OperatorExecutor = {
-    val clazz = Class.forName(className).asInstanceOf[Class[K]]
+    val clazz =
+      Class.forName(className, true, ExecutorClassLoader.get).asInstanceOf[Class[K]]
     try {
       if (descString.isEmpty) {
         clazz.getDeclaredConstructor().newInstance().asInstanceOf[OperatorExecutor]

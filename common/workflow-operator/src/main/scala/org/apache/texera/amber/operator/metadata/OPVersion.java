@@ -52,6 +52,11 @@ public class OPVersion {
                 opMap.put(operatorName, "N/A");
             } catch (NullPointerException e) {
                 opMap.put(operatorName, "N/A");
+            } catch (java.util.NoSuchElementException e) {
+                // No commit in history touches operatorPath: a brand-new operator
+                // not yet committed, or one shipped by a plugin whose source lives
+                // outside this repo. Report N/A rather than crash operator loading.
+                opMap.put(operatorName, "N/A");
             }
         }
         return opMap.get(operatorName);

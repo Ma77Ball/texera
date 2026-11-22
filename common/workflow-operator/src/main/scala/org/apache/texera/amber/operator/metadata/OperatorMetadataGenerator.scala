@@ -29,6 +29,7 @@ import org.apache.texera.amber.core.state.StateReferencing
 import org.apache.texera.amber.core.workflow.OutputPort.OutputMode
 import org.apache.texera.amber.core.workflow.{InputPort, OutputPort}
 import org.apache.texera.amber.operator.LogicalOp
+import org.apache.texera.amber.operator.plugin.OperatorPluginRegistry
 import org.apache.texera.amber.util.JSONUtils.objectMapper
 
 import java.util
@@ -86,6 +87,11 @@ object OperatorMetadataGenerator {
 
   /** The schema keyword, `true` on each property that cannot hold a loop variable. */
   final val NO_LOOP_VARIABLE_KEYWORD = "noLoopVariable"
+
+  // Register any classpath-discovered operator plugins as LogicalOp subtypes
+  // before we enumerate subtypes below, so plugin operators appear in the
+  // palette and deserialize without being hardcoded in LogicalOp.
+  OperatorPluginRegistry.init()
 
   val texeraSchemaGeneratorConfig: JsonSchemaConfig = html5EnabledSchema.copy(
     useOneOfForOption = false,
