@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://texera.apache.org/schemas/plugin.schema.json",
+  "title": "Texera Plugin Manifest",
+  "description": "Every Texera plugin ships a `plugin.yaml` next to its artifacts. This schema IS the manifest contract: it declares what a plugin is, which Texera contract it implements, and how the plugin manager loads it (native, in-JVM) or reaches it (external, over gRPC).",
+  "type": "object",
+  "required": ["apiVersion", "id", "name", "version", "contract", "transport"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "const": "texera.plugin/v1",
+      "description": "Manifest schema version."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Globally unique, stable plugin id."
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable plugin name."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+",
+      "description": "Semver of this plugin build."
+    },
+    "contract": {
+      "type": "string",
+      "enum": ["connector/v1"],
+      "description": "Which Texera contract this plugin implements. Only connector/v1 exists in this prototype; operator/v1, storage/v1, auth/v1 etc. would be added here."
+    },
+    "transport": {
+      "type": "string",
+      "enum": ["native", "external"],
+      "description": "native = JVM library loaded in-process; external = separate service reached over gRPC."
+    },
+    "native": {
+      "type": "object",
+      "description": "Required when transport = native.",
+      "required": ["entrypoint", "classpath"],
+      "additionalProperties": false,
+      "properties": {
+        "entrypoint": {
+          "type": "string",
+          "description": "Fully-qualified class implementing the ConnectorPlugin trait (also discoverable via ServiceLoader)."
+        },
+        "classpath": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Jar paths (relative to the manifest) added to an isolated classloader."
+        }
+      }
+    },
+    "external": {
+      "type": "object",
+      "description": "Required when transport = external.",
+      "required": ["endpoint"],
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "type": "string",
+          "description": "host:port of the plugin's gRPC Connector service."
+        },
+        "start": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional command the manager runs to launch the service (lifecycle demo)."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "transport": { "const": "native" } } },
+      "then": { "required": ["native"] }
+    },
+    {
+      "if": { "properties": { "transport": { "const": "external" } } },
+      "then": { "required": ["external"] }
+    }
+  ]
+}

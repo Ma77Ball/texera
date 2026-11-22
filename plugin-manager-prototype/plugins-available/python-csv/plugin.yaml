@@ -1,0 +1,16 @@
+# An EXTERNAL plugin: a separate process (here, Python) reached over gRPC.
+# Same contract as the native one -- core cannot tell the difference.
+# Validated against contracts/plugin.schema.json.
+apiVersion: texera.plugin/v1
+id: python-csv
+name: CSV File (external, Python)
+version: 1.0.0
+contract: connector/v1
+transport: external
+external:
+  endpoint: 127.0.0.1:50071
+  start:                     # the manager launches this (cwd = this folder)
+    - python3
+    - server.py
+    - --port
+    - "50071"

@@ -1,0 +1,3 @@
+# ServiceLoader registration: lets the plugin manager discover this
+# implementation without any compile-time dependency from core.
+org.apache.texera.plugin.samples.inmemory.InMemoryConnectorPlugin

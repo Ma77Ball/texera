@@ -1,0 +1,95 @@
+// =============================================================================
+// Texera Plugin Contract: Connector v1
+// =============================================================================
+//
+// THIS FILE IS THE CONTRACT.
+//
+// A "Connector" plugin lets Texera read records from (and later write to) an
+// external system -- a database, an API, a file store, a message queue, etc.
+// Texera core knows ONLY this contract. It never knows who implements it.
+//
+// The SAME contract is used two ways ("hybrid"):
+//
+//   * NATIVE plugin   -> a JVM library that implements the generated
+//                        `ConnectorPlugin` Scala trait directly (in-process).
+//   * EXTERNAL plugin -> any process, in ANY language, that implements the
+//                        `Connector` gRPC service below (out-of-process).
+//
+// The plugin manager adapts a gRPC `Connector` stub to the same in-JVM
+// `ConnectorPlugin` trait, so core cannot tell the two apart.
+//
+// To build a plugin that makes Texera work with your service, you implement
+// exactly this file -- nothing in Texera's source needs to change.
+// =============================================================================
+
+syntax = "proto3";
+
+package texera.plugin.connector.v1;
+
+// ---- Metadata --------------------------------------------------------------
+
+message GetInfoRequest {}
+
+message ConnectorInfo {
+  string id            = 1; // stable id, e.g. "postgres", "s3-csv"
+  string display_name  = 2; // human label shown in the UI
+  string version       = 3; // semver of the plugin implementation
+  string description    = 4;
+  repeated string capabilities = 5; // e.g. ["read"], ["read","write"]
+}
+
+// ---- Schema ----------------------------------------------------------------
+
+message Field {
+  string name = 1;
+  string type = 2; // one of: "string" | "int" | "double" | "bool"
+}
+
+message Schema {
+  repeated Field fields = 1;
+}
+
+// ---- Read ------------------------------------------------------------------
+
+// Free-form connection/read parameters, e.g. {"path": "...", "query": "..."}.
+message ConfigEntry {
+  string key   = 1;
+  string value = 2;
+}
+
+message ReadRequest {
+  repeated ConfigEntry config = 1;
+  int64 limit = 2; // 0 means "no limit"
+}
+
+message Value {
+  oneof kind {
+    string string_value = 1;
+    int64  int_value    = 2;
+    double double_value = 3;
+    bool   bool_value   = 4;
+    bool   is_null      = 5;
+  }
+}
+
+message Record {
+  repeated Value values = 1;
+}
+
+// Records are streamed back in batches so large sources don't buffer in memory.
+message RecordBatch {
+  repeated Record records = 1;
+}
+
+// ---- The service a NATIVE or EXTERNAL plugin implements --------------------
+
+service Connector {
+  // Identify the connector and advertise its capabilities.
+  rpc GetInfo (GetInfoRequest) returns (ConnectorInfo);
+
+  // Describe the columns the connector will emit for the given request.
+  rpc GetSchema (ReadRequest) returns (Schema);
+
+  // Stream records from the external system.
+  rpc Read (ReadRequest) returns (stream RecordBatch);
+}

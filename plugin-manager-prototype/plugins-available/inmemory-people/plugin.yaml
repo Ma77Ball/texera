@@ -1,0 +1,12 @@
+# A NATIVE plugin: a jar loaded into Texera's JVM via ServiceLoader.
+# Validated against contracts/plugin.schema.json.
+apiVersion: texera.plugin/v1
+id: inmemory-people
+name: In-Memory People (native)
+version: 1.0.0
+contract: connector/v1
+transport: native
+native:
+  entrypoint: org.apache.texera.plugin.samples.inmemory.InMemoryConnectorPlugin
+  classpath:
+    - inmemory-connector.jar   # copied here by run.sh after `sbt package`

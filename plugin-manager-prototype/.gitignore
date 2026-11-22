@@ -1,0 +1,16 @@
+# sbt / Scala build output
+target/
+project/target/
+project/project/
+
+# Artifacts assembled into plugin folders by run.sh ("installed" plugins)
+plugins-available/inmemory-people/inmemory-connector.jar
+plugins-available/python-csv/server.py
+plugins-available/python-csv/cities.csv
+plugins-available/python-csv/connector_pb2.py
+plugins-available/python-csv/connector_pb2_grpc.py
+
+# Generated Python gRPC stubs (regenerated from connector.proto by run.sh)
+samples/external-python-csv/connector_pb2.py
+samples/external-python-csv/connector_pb2_grpc.py
+__pycache__/
