@@ -254,6 +254,46 @@ lazy val WorkflowCompiler = (project in file("common/workflow-compiler"))
   .settings(commonModuleSettings)
   .configs(Test)
   .dependsOn(WorkflowOperator)
+// Example operator plugin: an operator shipped in its OWN module/jar and
+// discovered at runtime via ServiceLoader, proving an operator need not be
+// compiled into workflow-operator or listed in LogicalOp. Core does NOT depend
+// on this module; it is on the classpath only where the plugin is deployed.
+lazy val ExampleOperatorPlugin = (project in file("operator-plugins/example-echo"))
+  .settings(commonModuleSettings)
+  .settings(
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.15" % Test,
+    // Pin Jackson to the project version so jackson-module-scala and
+    // jackson-databind stay on the same line (as the service modules do).
+    dependencyOverrides ++= Seq(
+      "com.fasterxml.jackson.core" % "jackson-core" % jacksonVersion,
+      "com.fasterxml.jackson.core" % "jackson-databind" % jacksonVersion,
+      "com.fasterxml.jackson.module" %% "jackson-module-scala" % jacksonVersion
+    )
+  )
+  .configs(Test)
+  .dependsOn(WorkflowOperator)
+// Integration test for the plugins-DIRECTORY loader. It depends on
+// WorkflowOperator (for the registry) but deliberately NOT on ExampleOperatorPlugin,
+// so the example jar is NOT on its classpath -- the test loads that jar from a
+// directory at runtime. The jar's built path is handed to the forked test JVM.
+lazy val PluginLoaderIT = (project in file("operator-plugins/loader-it"))
+  .settings(commonModuleSettings)
+  .settings(
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.15" % Test,
+    dependencyOverrides ++= Seq(
+      "com.fasterxml.jackson.core" % "jackson-core" % jacksonVersion,
+      "com.fasterxml.jackson.core" % "jackson-databind" % jacksonVersion,
+      "com.fasterxml.jackson.module" %% "jackson-module-scala" % jacksonVersion
+    ),
+    Test / fork := true,
+    // Building this value forces ExampleOperatorPlugin to be packaged first, and
+    // passes the jar's absolute path to the test via a system property.
+    Test / javaOptions +=
+      "-Dtexera.example.plugin.jar=" +
+        (ExampleOperatorPlugin / Compile / packageBin).value.getAbsolutePath
+  )
+  .configs(Test)
+  .dependsOn(WorkflowOperator)
 lazy val WorkflowCompilingService = (project in file("workflow-compiling-service"))
   .dependsOn(WorkflowCompiler, Auth, Config, Resource, Observability)
   .configs(Test)
@@ -342,6 +382,8 @@ lazy val TexeraProject = (project in file("."))
     WorkflowCore,
     WorkflowOperator,
     WorkflowCompiler,
+    ExampleOperatorPlugin,
+    PluginLoaderIT,
     // services
     AccessControlService,
     ComputingUnitManagingService,
